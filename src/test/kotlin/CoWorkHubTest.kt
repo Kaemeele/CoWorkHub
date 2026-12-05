@@ -66,4 +66,35 @@ class CoWorkHubTest {
         assertNotNull(hub.mayorTiempoUso())
         assertEquals("HotDesk", hub.tipoConMayorIngreso())
     }
+
+    @Test
+    fun `rechaza codigo duplicado y tiempo negativo en SalaReunion`() = runBlocking {
+        val hub = CoWorkHub()
+        val sala = SalaReunion("SR22TO", "Sala Coliseo", LocalDateTime.now(), TipoUsuario.Visitante)
+
+        hub.registrarEntrada(sala)
+
+        assertFailsWith<CodigoInvalidoException> {
+            hub.registrarEntrada(SalaReunion("SR22TO", "Otra Sala", LocalDateTime.now(), TipoUsuario.Visitante))
+        }
+
+        assertFailsWith<TarifaInvalidaException> {
+            hub.registrarSalida("SR22TO", -5L)
+        }
+
+        val ticket = hub.registrarSalida("SR22TO", 25L)
+        assertEquals(0.0, ticket.montoPagado, 0.01)
+    }
+
+    @Test
+    fun `marcarFueraDeServicio y habilitarEspacio actualizan disponibilidad`() {
+        val hub = CoWorkHub()
+        assertEquals(10, hub.cantidadDisponibles())
+
+        hub.marcarFueraDeServicio(1, "Mantenimiento eléctrico")
+        assertEquals(9, hub.cantidadDisponibles())
+
+        hub.habilitarEspacio(1)
+        assertEquals(10, hub.cantidadDisponibles())
+    }
 }

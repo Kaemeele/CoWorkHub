@@ -48,7 +48,12 @@ Ejecutar las pruebas unitarias:
 ./gradlew test
 ```
 
-Ejecutar la aplicación de consola:
+Ejecutar la demostración automática:
 ```bash
 ./gradlew run
+```
+
+Ejecutar en modo menú interactivo:
+```bash
+./gradlew run --args="--interactivo"
 ```

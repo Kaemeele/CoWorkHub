@@ -18,7 +18,14 @@ class CoWorkHub {
     }
     suspend fun registrarEntrada(espacio: Espacio) {
         validarCodigo(espacio.codigo)
-        
+
+        val yaExiste = espacios.any {
+            it is EstadoEspacio.Ocupado && it.espacio.codigo == espacio.codigo
+        }
+        if (yaExiste) {
+            throw CodigoInvalidoException("Ya existe un espacio ocupado con código ${espacio.codigo}")
+        }
+
         val indice = espacios.indexOfFirst { it is EstadoEspacio.Libre }
         if (indice == -1) {
             throw SinCapacidadException("No hay espacios libres disponibles")
@@ -46,7 +53,7 @@ class CoWorkHub {
         delay(6500)
 
         val monto = espacio.calcularTotal(minutosUso)
-        if (monto <= 0.0 && espacio !is SalaReunion) {
+        if (minutosUso < 0 || (monto <= 0.0 && espacio !is SalaReunion)) {
             espacios[indice] = estadoOcupado
             throw TarifaInvalidaException("El cálculo de la tarifa arrojó un monto inválido")
         }
@@ -67,6 +74,28 @@ class CoWorkHub {
 
         return ticket
     }
+    fun marcarFueraDeServicio(posicion: Int, motivo: String) {
+        val indice = posicion - 1
+        if (indice !in espacios.indices) {
+            throw EspacioNoEncontradoException("Posición inválida: $posicion. Debe estar entre 1 y ${espacios.size}")
+        }
+        if (espacios[indice] !is EstadoEspacio.Libre) {
+            throw IllegalStateException("Solo se puede inhabilitar un espacio que esté Libre")
+        }
+        espacios[indice] = EstadoEspacio.FueraDeServicio(motivo)
+    }
+
+    fun habilitarEspacio(posicion: Int) {
+        val indice = posicion - 1
+        if (indice !in espacios.indices) {
+            throw EspacioNoEncontradoException("Posición inválida: $posicion. Debe estar entre 1 y ${espacios.size}")
+        }
+        if (espacios[indice] !is EstadoEspacio.FueraDeServicio) {
+            throw IllegalStateException("El espacio en la posición $posicion no está fuera de servicio")
+        }
+        espacios[indice] = EstadoEspacio.Libre
+    }
+
     fun cantidadDisponibles(): Int = espacios.count { it is EstadoEspacio.Libre }
 
     fun ticketsDeMiembros(): List<Ticket> = historial.filter { it.tipoUsuario is TipoUsuario.Miembro }
